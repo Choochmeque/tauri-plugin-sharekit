@@ -134,7 +134,7 @@ impl<R: Runtime> ShareKit<R> {
             let content = HSTRING::from(text);
             let app_name = HSTRING::from(app_name);
 
-            present_share_ui(hwnd, move |data| {
+            present_share_ui(HWND(hwnd.0), move |data| {
                 let props = data.Properties()?;
                 props.SetTitle(&app_name)?;
                 props.SetDescription(&content)?;
@@ -163,7 +163,7 @@ impl<R: Runtime> ShareKit<R> {
             let path = HSTRING::from(url);
             let title = HSTRING::from(options.title.as_deref().unwrap_or(&app_name));
 
-            present_share_ui(hwnd, move |data| {
+            present_share_ui(HWND(hwnd.0), move |data| {
                 // Title and Description are required for Windows share to work properly
                 let props = data.Properties()?;
                 props.SetTitle(&title)?;
@@ -171,7 +171,8 @@ impl<R: Runtime> ShareKit<R> {
 
                 let file = StorageFile::GetFileFromPathAsync(&path)?.join()?;
                 let storage_item = file.cast::<IStorageItem>()?;
-                let storage_items: IIterable<IStorageItem> = vec![Some(storage_item)].into();
+                let storage_items =
+                    IIterable::<IStorageItem>::from_marshaled(vec![Some(storage_item)])?;
                 data.SetStorageItemsReadOnly(&storage_items)?;
                 Ok(())
             })
